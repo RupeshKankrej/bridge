@@ -247,7 +247,7 @@ private fun KeyboardBar(bridge: Bridge) {
     }
 
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
             listOf("control" to MOD_CONTROL, "option" to MOD_OPTION, "command" to MOD_COMMAND, "shift" to MOD_SHIFT).forEach { (label, bit) ->
                 val held = mods and bit != 0
                 Key({ mods = mods xor bit }, held, Modifier.semantics { selected = held }) { Text(label) }
