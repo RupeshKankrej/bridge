@@ -12,16 +12,23 @@ import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -35,9 +42,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
@@ -84,7 +96,13 @@ fun TrackpadScreen(bridge: Bridge, onClose: () -> Unit) {
     Column(Modifier.fillMaxSize().imePadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             val mac = state.paired.firstOrNull { it.online }
-            Text(mac?.let { "Controlling ${it.name}" } ?: "Mac offline, reconnecting…", Modifier.weight(1f))
+            Icon(
+                painterResource(if (mac != null) R.drawable.ic_check_circle else R.drawable.ic_error),
+                null,
+                Modifier.padding(end = 8.dp).size(20.dp),
+                tint = if (mac != null) LocalLive.current.first else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(mac?.let { "Controlling ${it.name}" } ?: "Mac offline, reconnecting…", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
             TextButton(onClick = { keyboard = !keyboard }) { Text(if (keyboard) "Hide keyboard" else "Keyboard") }
             TextButton(onClick = onClose) { Text("Done") }
         }
@@ -95,7 +113,7 @@ fun TrackpadScreen(bridge: Bridge, onClose: () -> Unit) {
                 .weight(1f)
                 .fillMaxWidth()
                 .padding(16.dp)
-                .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.large)
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest, CardShape)
                 // Keeps Android's edge back-swipe from stealing strokes that start near the sides (OS caps it at 200 dp per edge).
                 .systemGestureExclusion()
                 .pointerInput(bridge) { trackpad(bridge) },
@@ -171,11 +189,19 @@ private suspend fun PointerInputScope.trackpad(bridge: Bridge) = awaitEachGestur
             if (twoFinger == null && (travel > slop || spread > slop)) twoFinger = travel >= spread
             when (twoFinger) {
                 true -> bridge.pointer(0.0, 0.0, (pan.x * SCROLL_GAIN / density).toDouble(), (pan.y * SCROLL_GAIN / density).toDouble())
+
                 false -> {
                     zoom *= event.calculateZoom()
-                    while (zoom > ZOOM_STEP) { bridge.zoom(InputGesture.ZOOM_IN); zoom /= ZOOM_STEP }
-                    while (zoom < 1 / ZOOM_STEP) { bridge.zoom(InputGesture.ZOOM_OUT); zoom *= ZOOM_STEP }
+                    while (zoom > ZOOM_STEP) {
+                        bridge.zoom(InputGesture.ZOOM_IN)
+                        zoom /= ZOOM_STEP
+                    }
+                    while (zoom < 1 / ZOOM_STEP) {
+                        bridge.zoom(InputGesture.ZOOM_OUT)
+                        zoom *= ZOOM_STEP
+                    }
                 }
+
                 null -> {}
             }
         }
@@ -221,12 +247,16 @@ private fun KeyboardBar(bridge: Bridge) {
     }
 
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            listOf("⌃" to MOD_CONTROL, "⌥" to MOD_OPTION, "⌘" to MOD_COMMAND, "⇧" to MOD_SHIFT).forEach { (label, bit) ->
-                FilterChip(selected = mods and bit != 0, onClick = { mods = mods xor bit }, label = { Text(label) })
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+            listOf("control" to MOD_CONTROL, "option" to MOD_OPTION, "command" to MOD_COMMAND, "shift" to MOD_SHIFT).forEach { (label, bit) ->
+                val held = mods and bit != 0
+                Key({ mods = mods xor bit }, held, Modifier.semantics { selected = held }) { Text(label) }
             }
-            listOf("esc" to MacKey.ESCAPE, "tab" to MacKey.TAB, "←" to MacKey.LEFT, "↑" to MacKey.UP, "↓" to MacKey.DOWN, "→" to MacKey.RIGHT, "⌦" to MacKey.FORWARD_DELETE)
-                .forEach { (label, code) -> OutlinedButton(onClick = { key(code) }) { Text(label) } }
+            listOf("esc" to MacKey.ESCAPE, "tab" to MacKey.TAB).forEach { (label, code) -> Key({ key(code) }) { Text(label) } }
+            // One arrow icon, turned.
+            listOf(Triple("Left", 0f, MacKey.LEFT), Triple("Up", 90f, MacKey.UP), Triple("Down", 270f, MacKey.DOWN), Triple("Right", 180f, MacKey.RIGHT))
+                .forEach { (name, turn, code) -> Key({ key(code) }) { Icon(painterResource(R.drawable.ic_back), name, Modifier.size(20.dp).rotate(turn)) } }
+            Key({ key(MacKey.FORWARD_DELETE) }, modifier = Modifier.semantics { contentDescription = "Forward delete" }) { Text("del") }
         }
         OutlinedTextField(
             value = field,
@@ -243,4 +273,21 @@ private fun KeyboardBar(bridge: Bridge) {
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
         )
     }
+}
+
+/** One keycap; [held] is a sticky modifier waiting for the next key. */
+@Composable
+private fun Key(onClick: () -> Unit, held: Boolean = false, modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Button(
+        onClick,
+        modifier.defaultMinSize(minWidth = 64.dp, minHeight = 48.dp),
+        shape = RoundedCornerShape(12.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = if (held) scheme.primary else scheme.surfaceContainerHighest,
+            contentColor = if (held) scheme.onPrimary else scheme.onSurface,
+        ),
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        content = content,
+    )
 }
