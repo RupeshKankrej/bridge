@@ -12,10 +12,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -41,10 +39,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import bridge.port.FileSource
 import bridge.port.OutgoingFile
+import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.UUID
 
 /**
  * LocalSend's Send tab: pick what to send by type, then tap a nearby device. Picks add to the selection
@@ -80,49 +78,58 @@ fun SendScreen(app: BridgeApplication) {
     ScreenTitle("Send")
     filesProblem?.let { Notice(it) }
 
-    Text("Selection", style = MaterialTheme.typography.titleMedium)
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        TypeTile("File", R.drawable.ic_file, Modifier.weight(1f)) { pickFiles.launch(arrayOf("*/*")) }
-        TypeTile("Media", R.drawable.ic_image, Modifier.weight(1f)) {
-            pickMedia.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
-        }
-        TypeTile("Text", R.drawable.ic_text, Modifier.weight(1f)) { writing = true }
-        TypeTile("Folder", R.drawable.ic_folder, Modifier.weight(1f)) { pickFolder.launch(null) }
-        TypeTile("Paste", R.drawable.ic_paste, Modifier.weight(1f)) {
-            val text = app.clipboard.readText()
-            if (text == null) Toast.makeText(context, "The clipboard has no text", Toast.LENGTH_SHORT).show() else app.select(listOf(TextFile(text)))
-        }
-    }
-
-    if (selection.isNotEmpty()) {
-        val total = Formatter.formatShortFileSize(context, selection.sumOf { it.size })
-        Section("${selection.size} item${if (selection.size == 1) "" else "s"} · $total") {
-            selection.take(MAX_SHOWN).forEach { file ->
-                Row(Modifier.fillMaxWidth().padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(painterResource(iconFor(file)), null, tint = MaterialTheme.colorScheme.primary)
-                    Text(
-                        file.preview ?: file.path,
-                        Modifier.weight(1f).padding(horizontal = 16.dp),
-                        maxLines = 1,
-                        overflow = TextOverflow.MiddleEllipsis,
-                    )
-                    Text(Formatter.formatShortFileSize(context, file.size), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    IconButton(onClick = { app.unselect(file) }) { Icon(painterResource(R.drawable.ic_close), "Remove") }
+    TwoPane(start = {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Heading("Selection")
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                TypeTile("File", R.drawable.ic_file, Modifier.weight(1f)) { pickFiles.launch(arrayOf("*/*")) }
+                TypeTile("Media", R.drawable.ic_image, Modifier.weight(1f)) {
+                    pickMedia.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
+                }
+                TypeTile("Text", R.drawable.ic_text, Modifier.weight(1f)) { writing = true }
+                TypeTile("Folder", R.drawable.ic_folder, Modifier.weight(1f)) { pickFolder.launch(null) }
+                TypeTile("Paste", R.drawable.ic_paste, Modifier.weight(1f)) {
+                    val text = app.clipboard.readText()
+                    if (text == null) Toast.makeText(context, "The clipboard has no text", Toast.LENGTH_SHORT).show() else app.select(listOf(TextFile(text)))
                 }
             }
-            if (selection.size > MAX_SHOWN) Text("and ${selection.size - MAX_SHOWN} more", Modifier.padding(16.dp, 4.dp))
-            TextButton(onClick = app::cancelPending, Modifier.padding(horizontal = 8.dp)) { Text("Clear") }
         }
-    }
 
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("Nearby devices", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-        IconButton(onClick = app.files::refresh) { Icon(painterResource(R.drawable.ic_refresh), "Refresh") }
-    }
-    Section {
-        DeviceList(app, enabled = selection.isNotEmpty())
-    }
-    if (selection.isEmpty()) Text("Pick something above, then tap a device to send it.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (selection.isNotEmpty()) {
+            val total = Formatter.formatShortFileSize(context, selection.sumOf { it.size })
+            Section("${selection.size} item${if (selection.size == 1) "" else "s"} · $total") {
+                selection.take(MAX_SHOWN).forEach { file ->
+                    Row(Modifier.fillMaxWidth().padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(painterResource(iconFor(file)), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            file.preview ?: file.path,
+                            Modifier.weight(1f).padding(horizontal = 16.dp),
+                            maxLines = 1,
+                            overflow = TextOverflow.MiddleEllipsis,
+                        )
+                        Text(Formatter.formatShortFileSize(context, file.size), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        IconButton(onClick = { app.unselect(file) }) { Icon(painterResource(R.drawable.ic_close), "Remove") }
+                    }
+                }
+                if (selection.size > MAX_SHOWN) Text("and ${selection.size - MAX_SHOWN} more", Modifier.padding(16.dp, 4.dp))
+                TextButton(onClick = app::cancelPending, Modifier.padding(horizontal = 8.dp)) { Text("Clear") }
+            }
+        }
+    }, end = {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Heading("Nearby devices") {
+                IconButton(onClick = app.files::refresh) { Icon(painterResource(R.drawable.ic_refresh), "Refresh") }
+            }
+            Section { DeviceList(app, enabled = selection.isNotEmpty()) }
+            if (selection.isEmpty()) {
+                Text(
+                    "Pick something to send first, then tap a device.",
+                    Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    })
 
     if (writing) {
         var text by remember { mutableStateOf("") }
@@ -155,11 +162,11 @@ private fun iconFor(file: OutgoingFile) = when {
 private fun TypeTile(label: String, @DrawableRes icon: Int, modifier: Modifier, onClick: () -> Unit) {
     Card(
         onClick = onClick,
-        modifier = modifier.height(96.dp),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+        modifier = modifier,
+        shape = TileShape,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer),
     ) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 18.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(painterResource(icon), null, Modifier.size(28.dp))
             Text(label, style = MaterialTheme.typography.labelLarge)
         }

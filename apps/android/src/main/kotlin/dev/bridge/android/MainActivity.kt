@@ -40,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
@@ -77,7 +78,7 @@ class MainActivity : ComponentActivity() {
                     when (sub) {
                         SubScreen.TRACKPAD -> TrackpadScreen(bridge) { sub = null }
 
-                        SubScreen.DIAGNOSTICS -> Page { DiagnosticsScreen(app, system.value) { sub = null } }
+                        SubScreen.DIAGNOSTICS -> Page(WIDE) { DiagnosticsScreen(app, system.value) { sub = null } }
 
                         SubScreen.NOTIFICATION_APPS -> Page { NotificationAppsScreen(app.notifications) { sub = null } }
 
@@ -95,7 +96,7 @@ class MainActivity : ComponentActivity() {
                             }
                             Box(Modifier.weight(1f)) {
                                 when (tab) {
-                                    Tab.HOME -> Page {
+                                    Tab.HOME -> Page(WIDE) {
                                         HomeScreen(
                                             app,
                                             system.value,
@@ -106,9 +107,9 @@ class MainActivity : ComponentActivity() {
                                         )
                                     }
 
-                                    Tab.SEND -> Page { SendScreen(app) }
+                                    Tab.SEND -> Page(WIDE) { SendScreen(app) }
 
-                                    Tab.SETTINGS -> Page {
+                                    Tab.SETTINGS -> Page(WIDE) {
                                         SettingsScreen(
                                             app,
                                             system.value,
@@ -157,15 +158,17 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+val WIDE = 1240.dp
+
 /** What the system says about Bridge, read on every resume. */
 data class SystemState(val batteryExempt: Boolean = true, val notificationAccess: Boolean = false)
 
-/** A scrolling column of readable width, centred on the 13″ screen. */
+/** A scrolling column, centred on the 13″ screen. [WIDE] pages hold a [TwoPane]; the rest keep one readable column. */
 @Composable
-fun Page(content: @Composable () -> Unit) {
+fun Page(maxWidth: Dp = 840.dp, content: @Composable () -> Unit) {
     Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
         Column(
-            Modifier.widthIn(max = 840.dp).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp),
+            Modifier.widthIn(max = maxWidth).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) { content() }
     }

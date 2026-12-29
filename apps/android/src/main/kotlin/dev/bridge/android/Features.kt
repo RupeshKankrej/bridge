@@ -4,9 +4,11 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.app.UiModeManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import bridge.port.SharePort
@@ -18,6 +20,7 @@ import kotlinx.coroutines.flow.asStateFlow
 /** The tablet's on/off switches for media controls, battery reporting and link sharing (spec §7: off until turned on). */
 class Features(context: Context) {
     private val prefs = context.getSharedPreferences("features", Context.MODE_PRIVATE)
+    private val uiMode = context.getSystemService(UiModeManager::class.java)
 
     inner class Toggle(private val key: String) {
         private val _on = MutableStateFlow(prefs.getBoolean(key, false))
@@ -32,6 +35,29 @@ class Features(context: Context) {
     val media = Toggle("media")
     val battery = Toggle("battery")
     val share = Toggle("share")
+
+    /** Wallpaper colours (Android 12+) instead of Bridge's own (ADR 0013). */
+    val wallpaper = Toggle("wallpaper")
+
+    enum class Appearance { SYSTEM, LIGHT, DARK }
+
+    private val _appearance = MutableStateFlow(prefs.getString("appearance", null)?.let(Appearance::valueOf) ?: Appearance.SYSTEM)
+    val appearance: StateFlow<Appearance> = _appearance.asStateFlow()
+
+    fun setAppearance(value: Appearance) {
+        prefs.edit().putString("appearance", value.name).apply()
+        _appearance.value = value
+        // Tells the system too, so the window it draws before Compose starts has the chosen theme. It remembers this itself.
+        if (Build.VERSION.SDK_INT >= 31) {
+            uiMode.setApplicationNightMode(
+                when (value) {
+                    Appearance.SYSTEM -> UiModeManager.MODE_NIGHT_AUTO
+                    Appearance.LIGHT -> UiModeManager.MODE_NIGHT_NO
+                    Appearance.DARK -> UiModeManager.MODE_NIGHT_YES
+                },
+            )
+        }
+    }
 
     /**
      * AirDrop visibility (spec §5.10). Plumbing only until Tier A or B exists: nothing advertises yet, the UI says so.
