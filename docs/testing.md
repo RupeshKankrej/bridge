@@ -170,11 +170,11 @@ After a Mac rebuild: Always Allow both Keychain prompts, and re-allow Local Netw
 ## M2.5 checks (diagnostics, crash log, redesign)
 - [ ] Finder → right-click a file: Services shows only "Send with Bridge", and it sends the file (not its path).
       Selected text in Safari → Services → Send with Bridge: arrives on the tablet as before
-- [ ] Tablet: Home / Send / Settings rail; colours follow the wallpaper (change it: Bridge follows); dark mode follows the system
+- [ ] Tablet: Home / Send / Settings rail; with Wallpaper colours on, changing the wallpaper changes Bridge; dark mode follows the system
 - [ ] Tablet Send: File, Media (photo picker), Folder each add to the selection; × removes; tap the Mac → sent, appears in Recent transfers
 - [ ] Tablet Send → Text "hello" → Mac: a .txt with the text lands in the receive folder. → official LocalSend: shown as a message
 - [ ] Tablet Send → Paste: clipboard text is added as a text item
-- [ ] Clear finished transfers: tablet Home → Recent transfers → Clear; Mac popover → Files → trash icon. Running transfers stay
+- [ ] Clear finished transfers: tablet Home → Recent transfers → Clear; Mac popover → Recent transfers → Clear. Running transfers stay
 - [ ] Tablet Settings → About → Diagnostics: Connected since, peer address (Mac IP), link quality with ms, last error; turn Mac
       Wi-Fi off 1 min: shows Offline and "Lost …: …" as the last error; Reconnect now reconnects within 5 s of Wi-Fi back
 - [ ] Mac popover gear / Diagnostics…: same fields from the Mac's side (peer address = tablet IP)
@@ -182,6 +182,16 @@ After a Mac rebuild: Always Allow both Keychain prompts, and re-allow Local Netw
       then after any real crash the trace appears with Copy / Clear. Mac: `~/Library/Logs/Bridge/crash.log`, and "macOS crash reports" opens DiagnosticReports
 - [ ] Daily use (the M2.5 gate): 14 consecutive days with no Forget, re-pair, typed address or app restart needed to reconnect.
       Log any manual reconnect in STATUS with the Diagnostics' last error
+
+## Redesign checks (themes, ADR 0013)
+
+- [ ] Tablet, Settings → Appearance: System follows the tablet's dark mode; Light and Dark hold when the tablet is set the other way,
+      also after closing and reopening Bridge, with no flash of the other theme on launch.
+- [ ] Tablet: Wallpaper colours on and off; every screen readable in landscape and portrait.
+- [ ] Mac, Settings → General → Appearance: same three choices; popover, settings window and offer card all change, also with a
+      wallpaper that turns the menu bar the other way.
+- [ ] Mac: the pairing QR code scans in dark mode.
+- [ ] Both: an offer, a running transfer with Cancel, a finished one and a failed one with its reason, in light and dark.
 
 ## One-time device checks
 - [x] Android version reported by the Pad 3: Android 16, OxygenOS `OPD2415_16.0.10.600(EX01)` (2026-11-07, `adb shell getprop`)

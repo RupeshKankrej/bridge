@@ -341,7 +341,9 @@ The toggle lives in Bridge settings and the quick-settings tile; a Mac menu-bar 
 
 **Mac menu-bar menu**: paired devices with connection status and tablet battery · Send clipboard now · Send files… · Mirror tablet · Mirror to tablet · Use tablet as trackpad · Settings · Quit.
 
-**Tablet layout** (ADR 0012): Material You (dynamic colour from the wallpaper, dark mode), a navigation rail with Home / Send / Settings.
+**Look** (ADR 0013): both apps share Bridge's own colours, in light and dark. Theme is System / Light / Dark in each app's settings.
+
+**Tablet layout** (ADR 0012, 0013): Material 3, a navigation rail with Home / Send / Settings; two columns in landscape, one in portrait.
 - Home: connection card (Mac name, status, link quality) · big buttons: Send clipboard, Send files, Trackpad (View Mac screen from Phase 3) · media card · recent transfers.
 - Send: type tiles, selection, nearby devices (5.3).
 - Settings: every per-feature switch, receive folder, AirDrop visibility, Forget, and Diagnostics.
@@ -362,6 +364,8 @@ The toggle lives in Bridge settings and the quick-settings tile; a Mac menu-bar 
 | Mirroring quality | Auto | Resolution, fps and bitrate caps |
 | Trusted networks | All | Optionally restrict to named Wi-Fi SSIDs |
 | Launch at login / boot | On | |
+| Theme | System | System / Light / Dark, per device (ADR 0013) |
+| Wallpaper colours | Off | Tablet, Android 12+ (ADR 0013) |
 
 **Mobile and desktop alike:** every action that touches the other device gives feedback within 300 ms (toast on Android, HUD on Mac), and every failure names the cause (peer offline, permission missing, file rejected) rather than silently doing nothing.
 
