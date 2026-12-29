@@ -105,6 +105,8 @@ Rebuild core (`./gradlew :core:assembleBridgeCoreDebugXCFramework`), the Mac app
 - [x] Close the notification on the Mac: it disappears from the tablet's shade. Swipe one away on the tablet: it
       disappears from the Mac's Notification Center
 - [x] Choose apps… → turn WhatsApp off: its notifications stay on the tablet only; on again: they mirror
+- [x] Choose apps: Turn all off keeps everything on the tablet; System notifications off keeps only those without an app icon;
+      Turn all on mirrors again (2026-12-29, Pad 3, `adb shell cmd notification post`)
 - [x] Turn on Do Not Disturb on the Mac: no banner, the notification is in Notification Center. Same while sharing the screen
       (e.g. a Zoom/Meet screen share or AirPlay mirroring) with the default notification settings
 - [x] Music playback and the "Bridge is running" notification are never mirrored

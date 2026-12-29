@@ -219,7 +219,8 @@ Bridge extensions, only on port 53319 (ADR 0007): the `prepare-upload` response 
 - Tablet `NotificationListenerService` forwards new notifications (`notif.posted`) with app name, icon (32 px PNG), title, text, actions, and whether a `RemoteInput` exists.
 - Mac shows them via `UNUserNotificationCenter` grouped by app. Clicking an action sends `notif.action`; typing in the reply field sends `notif.reply`, which the tablet injects into the `RemoteInput`.
 - Dismissing on either side sends `notif.dismissed` so both stay in sync.
-- Per-app allow/block list on the tablet; a global mute when the Mac is in Do Not Disturb or presenting. The mute is
+- Per-app allow/block list on the tablet, with all on / all off and one switch for system notifications (every package
+  without a launcher icon). Apps start allowed, newly installed ones too. A global mute when the Mac is in Do Not Disturb or presenting. The mute is
   macOS's own: Focus and the "when mirroring or sharing the display" setting silence `UNUserNotificationCenter` banners
   (ADR 0009).
 

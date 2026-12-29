@@ -39,7 +39,7 @@ class AndroidNotifications(private val context: Context) : NotificationPort {
 
     private val _blocked = MutableStateFlow(prefs.getStringSet(BLOCKED, emptySet())!!.toSet())
 
-    /** Packages whose notifications stay on the tablet. */
+    /** Packages whose notifications stay on the tablet; [SYSTEM] stands for every package without an app icon. */
     val blocked: StateFlow<Set<String>> = _blocked.asStateFlow()
 
     /** What the Mac can act on, per forwarded key: the non-reply actions in `notif.posted` order, and the reply action. */
@@ -57,10 +57,17 @@ class AndroidNotifications(private val context: Context) : NotificationPort {
         _enabled.value = on
     }
 
-    fun setBlocked(pkg: String, block: Boolean) {
-        val set = if (block) _blocked.value + pkg else _blocked.value - pkg
+    fun setBlocked(pkg: String, block: Boolean) = setBlocked(if (block) _blocked.value + pkg else _blocked.value - pkg)
+
+    fun setBlocked(set: Set<String>) {
         prefs.edit().putStringSet(BLOCKED, set).apply()
         _blocked.value = set
+    }
+
+    /** Packages with a launcher icon, which is what "Choose apps" lists; [pkg] limits it to one. */
+    fun launchablePackages(pkg: String? = null): Set<String> {
+        val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(pkg)
+        return context.packageManager.queryIntentActivities(launcher, 0).mapTo(mutableSetOf()) { it.activityInfo.packageName }
     }
 
     override fun watch(events: NotificationEvents) {
@@ -71,6 +78,7 @@ class AndroidNotifications(private val context: Context) : NotificationPort {
         val n = sbn.notification
         // Ongoing (music, the Bridge service itself) and group summaries (a second copy of a chat) aren't worth mirroring.
         if (!enabled.value || sbn.packageName == context.packageName || sbn.packageName in blocked.value) return
+        if (SYSTEM in blocked.value && launchablePackages(sbn.packageName).isEmpty()) return
         if (sbn.isOngoing || n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
         val title = n.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
         val text = n.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
@@ -140,11 +148,13 @@ class AndroidNotifications(private val context: Context) : NotificationPort {
         ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
     }.getOrNull()
 
-    private companion object {
-        const val TAG = "BridgeNotif"
-        const val ENABLED = "enabled"
-        const val BLOCKED = "blocked"
-        const val ICON_PX = 32
+    companion object {
+        /** Not a valid package name, so it can't clash with one. */
+        const val SYSTEM = "*system"
+        private const val TAG = "BridgeNotif"
+        private const val ENABLED = "enabled"
+        private const val BLOCKED = "blocked"
+        private const val ICON_PX = 32
     }
 }
 

@@ -4,13 +4,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -20,8 +13,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -29,28 +20,37 @@ import kotlinx.coroutines.withContext
 /** Settings → Notifications → Choose apps: the per-app allow/block list (spec §5.4). */
 @Composable
 fun NotificationAppsScreen(port: AndroidNotifications, onBack: () -> Unit) {
+    val context = LocalContext.current
     val blocked by port.blocked.collectAsState()
-    ScreenTitle("Choose apps", onBack)
-    Section { AppList(blocked, port::setBlocked) }
+    var apps by remember { mutableStateOf<List<App>?>(null) }
+    LaunchedEffect(Unit) { apps = withContext(Dispatchers.IO) { listedApps(context, port) } }
+    val list = apps
+
+    ScreenTitle("Choose apps", onBack, action = {
+        TextButton(onClick = { port.setBlocked(emptySet()) }) { Text("Turn all on") }
+        TextButton(onClick = { port.setBlocked(blocked + list.orEmpty().map { it.pkg } + AndroidNotifications.SYSTEM) }, enabled = list != null) {
+            Text("Turn all off")
+        }
+    })
+    Section {
+        SettingRow(
+            "System notifications",
+            "From Android itself and anything else without an app icon",
+            checked = AndroidNotifications.SYSTEM !in blocked,
+            onCheckedChange = { allow -> port.setBlocked(AndroidNotifications.SYSTEM, !allow) },
+        )
+    }
+    Section("Apps") {
+        if (list == null) SettingRow("Loading apps…")
+        list?.forEach { app -> SettingRow(app.label, checked = app.pkg !in blocked, onCheckedChange = { allow -> port.setBlocked(app.pkg, !allow) }) }
+    }
 }
 
 private class App(val pkg: String, val label: String)
 
-@Composable
-private fun AppList(blocked: Set<String>, setBlocked: (String, Boolean) -> Unit) {
-    val context = LocalContext.current
-    var apps by remember { mutableStateOf<List<App>?>(null) }
-    LaunchedEffect(Unit) { apps = withContext(Dispatchers.IO) { launchableApps(context) } }
-    val list = apps ?: return SettingRow("Loading apps…")
-    list.forEach { app -> SettingRow(app.label, checked = app.pkg !in blocked, onCheckedChange = { allow -> setBlocked(app.pkg, !allow) }) }
-}
-
-private fun launchableApps(context: Context): List<App> {
+private fun listedApps(context: Context, port: AndroidNotifications): List<App> {
     val pm = context.packageManager
-    val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-    return pm.queryIntentActivities(launcher, 0)
-        .map { it.activityInfo.packageName }
-        .distinct()
+    return port.launchablePackages()
         .filter { it != context.packageName }
         .map { App(it, pm.getApplicationLabel(pm.getApplicationInfo(it, 0)).toString()) }
         .sortedBy { it.label.lowercase() }
