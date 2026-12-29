@@ -9,14 +9,12 @@ struct MenuView: View {
     @ObservedObject var model: BridgeModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Image(systemName: model.isConnected ? "link.circle.fill" : "link.circle")
-                    .font(.title).foregroundStyle(model.isConnected ? Color.accentColor : .secondary)
-                Text("Bridge").font(.title2.weight(.semibold))
+                Text("Bridge").font(.title2.weight(.semibold)).accessibilityAddTraits(.isHeader)
                 Spacer()
-                Button { model.openSettings() } label: { Image(systemName: "gearshape") }
-                    .buttonStyle(.borderless).help("Settings")
+                Button { model.openSettings() } label: { Image(systemName: "gearshape").font(.title3) }
+                    .buttonStyle(.borderless).tint(Palette.quiet).help("Settings").accessibilityLabel("Settings")
             }
 
             if let state = model.state {
@@ -29,14 +27,20 @@ struct MenuView: View {
 
             Divider()
             HStack {
+                if let state = model.state, !state.paired.isEmpty, state.pairing == nil, state.invite == nil {
+                    Button("Pair another device…") { model.openPairing() }
+                }
                 Button("Diagnostics…") { model.openSettings(.diagnostics) }
                 Spacer()
                 Button("Quit Bridge") { NSApp.terminate(nil) }
             }
             .buttonStyle(.borderless)
+            .font(.callout)
+            .tint(Palette.quiet)
         }
         .padding(16)
         .frame(width: 360)
+        .tint(Palette.accent)
     }
 
     @ViewBuilder
@@ -45,23 +49,25 @@ struct MenuView: View {
             Card {
                 Text("Confirm on \(pairing.peerName)").font(.headline)
                 code(pairing.code)
-                Button("Cancel") { model.cancelPairing() }
+                Button("Cancel") { model.cancelPairing() }.frame(maxWidth: .infinity)
             }
         } else if let invite = state.invite {
             Card {
                 Text("Scan with Bridge on your tablet").font(.headline)
                 if let image = qrImage(invite.toUri()) {
-                    Image(nsImage: image).interpolation(.none).resizable().frame(width: 220, height: 220)
+                    // White around it in dark mode too: scanners need a light margin.
+                    Image(nsImage: image).interpolation(.none).resizable().frame(width: 208, height: 208)
+                        .padding(12)
+                        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(.white))
                         .frame(maxWidth: .infinity)
+                        .accessibilityLabel("Pairing QR code")
                 }
                 code(invite.code)
-                Button("Cancel") { model.closePairing() }
+                Button("Cancel") { model.closePairing() }.frame(maxWidth: .infinity)
             }
         } else if state.paired.isEmpty {
             Button { model.openPairing() } label: { Label("Pair a device…", systemImage: "qrcode").frame(maxWidth: .infinity) }
-                .buttonStyle(.borderedProminent).controlSize(.large)
-        } else {
-            Button("Pair another device…") { model.openPairing() }.buttonStyle(.borderless)
+                .buttonStyle(.borderedProminent).controlSize(.large).tint(Palette.action)
         }
     }
 
@@ -69,9 +75,11 @@ struct MenuView: View {
     private func nearby(_ state: BridgeState) -> some View {
         let others = state.discovered.filter { d in !state.paired.contains { $0.fingerprint == d.id } }
         if !others.isEmpty {
-            Text("Nearby").font(.caption).foregroundStyle(.secondary)
-            ForEach(others, id: \.id) { peer in
-                Label(peer.name, systemImage: peer.platform == "android" ? "ipad.landscape" : "laptopcomputer")
+            Text("Nearby").font(.headline).accessibilityAddTraits(.isHeader)
+            Card {
+                ForEach(others, id: \.id) { peer in
+                    Label(peer.name, systemImage: peer.platform == "android" ? "ipad.landscape" : "laptopcomputer")
+                }
             }
         }
     }
@@ -88,48 +96,37 @@ private struct DeviceCard: View {
     var body: some View {
         Card {
             HStack(spacing: 12) {
-                Image(systemName: "ipad.landscape").font(.largeTitle).foregroundStyle(peer.online ? Color.accentColor : .secondary)
+                if peer.online {
+                    Badge(symbol: "ipad.landscape", size: 40)
+                } else {
+                    Badge(symbol: "ipad.landscape", size: 40, fill: Color.secondary.opacity(0.18), tint: .secondary)
+                }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(peer.name).font(.headline)
-                    HStack(spacing: 6) {
-                        Circle().fill(peer.online ? Color.green : Color.secondary).frame(width: 7, height: 7)
-                        Text(peer.online ? "Connected" : "Offline, waiting for the tablet").foregroundStyle(.secondary)
-                    }.font(.caption)
+                    if peer.online {
+                        Label("Connected", systemImage: "checkmark.circle.fill").foregroundStyle(Palette.live)
+                    } else {
+                        Text("Offline, waiting for the tablet").foregroundStyle(Palette.quiet)
+                    }
                 }
-                Spacer()
+                .labelStyle(TightLabel())
+                Spacer(minLength: 0)
                 VStack(alignment: .trailing, spacing: 2) {
                     if let battery = peer.battery {
-                        Label(batteryText(battery), systemImage: battery.charging ? "battery.100.bolt" : "battery.75").font(.caption)
+                        Label(batteryText(battery), systemImage: battery.charging ? "battery.100.bolt" : "battery.75")
                     }
-                    if peer.online, let rtt = peer.rttMs { Text(qualityText(rtt.int64Value)).font(.caption).foregroundStyle(.secondary) }
+                    if peer.online, let rtt = peer.rttMs { Text(qualityText(rtt.int64Value)) }
                 }
+                .font(.callout).foregroundStyle(Palette.quiet)
             }
         }
     }
 }
 
-/// A rounded, tinted group, like the cards on the tablet.
-struct Card<Content: View>: View {
-    @ViewBuilder var content: Content
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) { content }
-            .padding(12)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 12).fill(.quaternary.opacity(0.6)))
-    }
-}
-
-struct Banner: View {
-    let text: String
-
-    var body: some View {
-        Label(text, systemImage: "exclamationmark.triangle.fill")
-            .font(.caption).foregroundStyle(.red)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(10)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 10).fill(Color.red.opacity(0.1)))
+/// The default label leaves a wide gap between icon and text at this size.
+private struct TightLabel: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 4) { configuration.icon.imageScale(.small); configuration.title }
     }
 }
 
@@ -158,6 +155,7 @@ struct SettingsView: View {
             DiagnosticsView(model: model).tabItem { Label("Diagnostics", systemImage: "stethoscope") }.tag(SettingsTab.diagnostics)
         }
         .frame(minWidth: 520, minHeight: 480)
+        .tint(Palette.accent)
     }
 }
 
@@ -187,8 +185,17 @@ private struct GeneralSettings: View {
                 Text("Paired devices send without asking; others (LocalSend) get an Accept / Decline card.")
                     .font(.caption).foregroundStyle(.secondary)
             }
+            Section("Appearance") {
+                Picker("Theme", selection: $model.appearance) {
+                    Text("System").tag(Appearance.system)
+                    Text("Light").tag(Appearance.light)
+                    Text("Dark").tag(Appearance.dark)
+                }
+                .pickerStyle(.segmented)
+            }
             Section("General") {
                 Toggle("Open at Login", isOn: Binding(get: { model.launchAtLogin == .enabled }, set: { model.setLaunchAtLogin($0) }))
+                    .tint(Palette.action)
                 if model.launchAtLogin == .requiresApproval {
                     // macOS blocked it (e.g. turned off under Login Items once); only the user can allow it there.
                     Button("Allow in Login Items…") { SMAppService.openSystemSettingsLoginItems() }
@@ -232,7 +239,7 @@ private struct DiagnosticsView: View {
                     } else {
                         Text("None since Bridge started").foregroundStyle(.secondary)
                     }
-                    if let problem = model.problem { Text(problem).foregroundStyle(.red) }
+                    if let problem = model.problem { Text(problem).foregroundStyle(Palette.failure) }
                 }
                 Section("This Mac") {
                     LabeledContent("Device ID", value: shortId(model.state?.deviceId ?? ""))
@@ -271,7 +278,7 @@ private struct DiagnosticsView: View {
             .formStyle(.grouped)
         }
         .safeAreaInset(edge: .bottom) {
-            HStack { Spacer(); Button("Reconnect now") { model.reconnect() } }.padding()
+            HStack { Spacer(); Button("Reconnect now") { model.reconnect() } }.padding().background(.bar)
         }
         .onAppear { crashLog = CrashLog.read() }
     }

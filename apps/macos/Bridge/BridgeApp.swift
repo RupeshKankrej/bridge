@@ -25,6 +25,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSDr
     private var subscriptions: Set<AnyCancellable> = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        model.appearance.apply()
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         let button = statusItem.button!
         button.target = self
@@ -68,6 +69,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSDr
     private func showPopover() {
         guard let button = statusItem.button, !popover.isShown else { return }
         NSApp.activate(ignoringOtherApps: true)
+        // Left alone, a popover copies the menu bar, which goes light or dark with the wallpaper rather than the theme.
+        popover.appearance = NSApp.effectiveAppearance
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
     }
 
@@ -104,7 +107,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSDr
         let card = NSHostingView(rootView: OfferView(offer: offer, model: model)
             .padding(16)
             .frame(width: 340)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12)))
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous)))
         let panel = OfferPanel(contentRect: NSRect(origin: .zero, size: card.fittingSize),
                                styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.contentView = card
@@ -182,6 +185,12 @@ final class BridgeModel: ObservableObject {
     /// Opens the settings window on a tab.
     var onSettings: (SettingsTab) -> Void = { _ in }
     @Published var settingsTab: SettingsTab = .general
+    @Published var appearance = Appearance.saved {
+        didSet {
+            Appearance.saved = appearance
+            appearance.apply()
+        }
+    }
     @Published private(set) var receiveFolder = MacFileStore.folder
     private let bridge: Bridge
     private let fileTransfer: FileTransfer
