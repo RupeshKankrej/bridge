@@ -75,7 +75,8 @@
 ## Log
 - 2026-12-29 — Both apps redesigned on one palette with light and dark themes and a System / Light / Dark setting (ADR 0013,
   `DESIGN.md`). Tablet: two columns in landscape, wallpaper colours now optional. Checked on a Pad 3-sized emulator and with the
-  Mac views rendered from sample data; device checks pending (docs/testing.md, Redesign checks).
+  Mac views rendered from sample data; tablet checks passed
+  on the Pad 3 the same day; Mac checks in the running app pending (docs/testing.md, Redesign checks).
 - 2026-11-07 — M2.4 and M2.5 software built (ADR 0012): AirDrop visibility setting + tile (stored only), receive folder on
   both sides, diagnostics on both apps (state, address, link quality from the heartbeat, last error), local crash logs,
   tablet redesign (Material You, Home / Send / Settings, LocalSend-style Send with File/Media/Text/Folder/Paste). Mac

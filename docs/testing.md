@@ -185,13 +185,16 @@ After a Mac rebuild: Always Allow both Keychain prompts, and re-allow Local Netw
 
 ## Redesign checks (themes, ADR 0013)
 
-- [ ] Tablet, Settings → Appearance: System follows the tablet's dark mode; Light and Dark hold when the tablet is set the other way,
-      also after closing and reopening Bridge, with no flash of the other theme on launch.
-- [ ] Tablet: Wallpaper colours on and off; every screen readable in landscape and portrait.
+- [x] Tablet, Settings → Appearance: System follows the tablet's dark mode; Light and Dark hold when the tablet is set the other way,
+      also after closing and reopening Bridge, with no flash of the other theme on launch. (2026-12-29, Pad 3; launch checked on a screen recording)
+- [x] Tablet: Wallpaper colours on and off; every screen readable in landscape and portrait. (2026-12-29, Pad 3; not the trackpad)
 - [ ] Mac, Settings → General → Appearance: same three choices; popover, settings window and offer card all change, also with a
-      wallpaper that turns the menu bar the other way.
-- [ ] Mac: the pairing QR code scans in dark mode.
-- [ ] Both: an offer, a running transfer with Cancel, a finished one and a failed one with its reason, in light and dark.
+      wallpaper that turns the menu bar the other way. (2026-12-29: switching passed off screen on the same window types; still to
+      look at in the running app)
+- [ ] Mac: the pairing QR code scans in dark mode. (2026-12-29: a dark render decodes; still to scan with the tablet)
+- [x] Tablet: an offer, a running transfer with Cancel, a finished one and a failed one with its reason, in light and dark.
+      (2026-12-29, Pad 3, test LocalSend sender over USB)
+- [ ] Mac: the same.
 
 ## One-time device checks
 - [x] Android version reported by the Pad 3: Android 16, OxygenOS `OPD2415_16.0.10.600(EX01)` (2026-11-07, `adb shell getprop`)
